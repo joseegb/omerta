@@ -4,6 +4,7 @@ import es.unex.mdai.omerta.model.EstadoNegocio;
 import es.unex.mdai.omerta.model.NegocioLegal;
 import es.unex.mdai.omerta.model.Sector;
 import es.unex.mdai.omerta.repository.NegocioLegalRepository;
+import es.unex.mdai.omerta.repository.NegocioResumen;
 import es.unex.mdai.omerta.repository.SectorRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -44,9 +45,8 @@ public class NegocioLegalService {
     }
 
     public List<NegocioLegal> buscarPorRiesgoMinimo(int riesgoMinimo) {
-        return negocioRepository.findByLvlRiesgoFBIGreaterThanEqual(riesgoMinimo);
+        return negocioRepository.findByLvlRiesgoFBIGreaterThanEqualOrderByLvlRiesgoFBIDesc(riesgoMinimo);
     }
-
     public List<Sector> obtenerTodosLosSectores() {
         return sectorRepository.findAllByOrderByCodigoAsc();
     }
@@ -84,5 +84,21 @@ public class NegocioLegalService {
         } else {
             negocio.setEstadoOperativo(EstadoNegocio.OPERATIVO);
         }
+    }
+
+    public List<NegocioLegal> buscarPorRangoRiesgo(int min, int max) {
+        return negocioRepository.findByLvlRiesgoFBIBetween(min, max);
+    }
+
+    public List<NegocioLegal> buscarPorNombre(String texto) {
+        return negocioRepository.findByNombreContainingIgnoreCase(texto);
+    }
+
+    public List<NegocioLegal> buscarActivosConVolumenMinimo(double minTotal) {
+        return negocioRepository.buscarActivosPorVolumenTotalMinimo(minTotal);
+    }
+
+    public List<NegocioResumen> obtenerResumenActivos() {
+        return negocioRepository.obtenerResumenActivos();
     }
 }

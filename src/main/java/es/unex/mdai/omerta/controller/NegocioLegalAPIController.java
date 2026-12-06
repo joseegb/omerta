@@ -1,6 +1,7 @@
 package es.unex.mdai.omerta.controller;
 
 import es.unex.mdai.omerta.model.NegocioLegal;
+import es.unex.mdai.omerta.repository.NegocioResumen;
 import es.unex.mdai.omerta.service.NegocioLegalService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -41,5 +42,25 @@ public class NegocioLegalAPIController {
     @GetMapping("/riesgo")
     public List<NegocioLegal> buscarPorRiesgoMinimo(@RequestParam(defaultValue = "5") int min) {
         return negocioService.buscarPorRiesgoMinimo(min);
+    }
+
+    @GetMapping("/rango-riesgo")
+    public List<NegocioLegal> buscarPorRangoRiesgo(@RequestParam int min, @RequestParam int max) {
+        return negocioService.buscarPorRangoRiesgo(min, max);
+    }
+
+    @GetMapping("/buscar")
+    public List<NegocioLegal> buscarPorNombre(@RequestParam String q) {
+        return negocioService.buscarPorNombre(q);
+    }
+
+    @GetMapping("/volumen-alto")
+    public List<NegocioLegal> buscarPorVolumenTotal(@RequestParam(defaultValue = "100000") double minTotal) {
+        return negocioService.buscarActivosConVolumenMinimo(minTotal);
+    }
+
+    @GetMapping("/resumen")
+    public List<NegocioResumen> obtenerResumen() {
+        return negocioService.obtenerResumenActivos();
     }
 }
