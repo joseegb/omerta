@@ -12,16 +12,16 @@
     <a class="logo" th:href="@{/}" th:text="${nombreOrganizacion}">OMERTÀ App</a>
 
     <nav class="filtros">
-        <a th:href="@{/negocios}" th:classappend="${tipoSeleccionado == null} ? 'activo'">Todos</a>
-        <a th:each="t : ${tipos}"
-           th:href="@{/negocios(tipo=${t})}"
-           th:classappend="${t == tipoSeleccionado} ? 'activo'"
-           th:text="${t}">LAVANDERIA</a>
+        <a th:href="@{/negocios}" th:classappend="${sectorSeleccionado == null} ? 'activo'">Todos</a>
+        <a th:each="s : ${sectores}"
+           th:href="@{/negocios(sector=${s.codigo})}"
+           th:classappend="${s.codigo == sectorSeleccionado} ? 'activo'"
+           th:text="${s.codigo}">LAVANDERIA</a>
     </nav>
 </header>
 
 <main class="contenedor">
-    <h1 class="titulo-seccion" th:text="${tipoSeleccionado} ?: 'Todos los Negocios Tapadera'">Todos los Negocios</h1>
+    <h1 class="titulo-seccion" th:text="${sectorSeleccionado} ?: 'Todos los Negocios Tapadera'">Todos los Negocios</h1>
 
     <p class="aviso alerta-fbi" th:if="${fbiTipoBusca != null}"
        th:text="'Alerta FBI: Investigación sobre tipo \'' + ${fbiTipoBusca} + '\' (Riesgo +' + ${incrementoRiesgo} + ')'">
@@ -46,7 +46,7 @@
             <h2 th:text="${negocio.nombre}">Nombre del Negocio</h2>
 
             <p class="meta">
-                <span class="chip chip-tipo" th:text="${negocio.tipo}">LAVANDERIA</span>
+                <span class="chip chip-tipo" th:text="${negocio.sector.codigo}">LAVANDERIA</span>
                 <span class="chip" th:text="'Encargado: ' + ${negocio.encargado}">Encargado: Tony S.</span>
                 <span class="chip chip-estado"
                       th:text="${negocio.activo} ? 'OPERATIVO' : 'CLAUSURADO'"

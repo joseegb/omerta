@@ -22,6 +22,8 @@
 
     <form class="formulario" th:action="@{/negocios/nuevo}" th:object="${negocio}" method="post">
 
+        <input type="hidden" th:field="*{id}">
+
         <div class="campo">
             <label for="nombre">Nombre del Negocio</label>
             <input type="text" th:field="*{nombre}" required maxlength="80">
@@ -29,8 +31,12 @@
 
         <div class="fila">
             <div class="campo">
-                <label for="tipo">Tipo / Sector</label>
-                <input type="text" th:field="*{tipo}" required maxlength="30">
+                <label for="sectorId">Sector Operativo</label>
+                <select id="sectorId" name="sectorId" required>
+                    <option th:each="s : ${sectores}"
+                            th:value="${s.id}"
+                            th:text="${s.codigo + ' - ' + s.nombre}">LAVANDERIA</option>
+                </select>
             </div>
             <div class="campo">
                 <label for="encargado">Encargado Responsable</label>
@@ -59,12 +65,17 @@
                 </select>
             </div>
             <div class="campo">
-                <label for="activo">Estado Operativo</label>
-                <select th:field="*{activo}">
-                    <option th:value="true">Activo / Operativo</option>
-                    <option th:value="false">Inactivo / Clausurado</option>
-                </select>
+                <label for="inspeccionesSuperadas">Inspecciones Superadas (Opcional)</label>
+                <input type="number" th:field="*{inspeccionesSuperadas}" min="0" placeholder="Sin datos">
             </div>
+        </div>
+
+        <div class="campo">
+            <label for="activo">Estado Operativo</label>
+            <select th:field="*{activo}">
+                <option th:value="true">Activo / Operativo</option>
+                <option th:value="false">Inactivo / Clausurado</option>
+            </select>
         </div>
 
         <div class="acciones">

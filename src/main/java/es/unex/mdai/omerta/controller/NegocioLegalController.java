@@ -30,16 +30,16 @@ public class NegocioLegalController {
     }
 
     @GetMapping
-    public String listar(@RequestParam(required = false) String tipo, Model model) {
-        boolean filtrar = tipo != null && !tipo.isBlank();
+    public String listar(@RequestParam(required = false) String sector, Model model) {
+        boolean filtrar = sector != null && !sector.isBlank();
         List<NegocioLegal> lista = filtrar
-                ? negocioService.buscarPorTipo(tipo)
+                ? negocioService.buscarPorSector(sector)
                 : negocioService.obtenerTodos();
 
         model.addAttribute("nombreOrganizacion", nombreOrganizacion);
         model.addAttribute("negocios", lista);
-        model.addAttribute("tipos", negocioService.obtenerTiposUnicos());
-        model.addAttribute("tipoSeleccionado", filtrar ? tipo : null);
+        model.addAttribute("sectores", negocioService.obtenerTodosLosSectores());
+        model.addAttribute("sectorSeleccionado", filtrar ? sector : null);
         model.addAttribute("fbiTipoBusca", fbiTipoBusca);
         model.addAttribute("incrementoRiesgo", incrementoRiesgo);
 
@@ -50,31 +50,31 @@ public class NegocioLegalController {
     public String formularioNuevo(Model model) {
         model.addAttribute("negocio", new NegocioLegal());
         model.addAttribute("nombreOrganizacion", nombreOrganizacion);
-        model.addAttribute("tipos", negocioService.obtenerTiposUnicos());
+        model.addAttribute("sectores", negocioService.obtenerTodosLosSectores());
         return "nuevo-negocio";
     }
 
     @PostMapping("/nuevo")
     public String guardarNuevo(@ModelAttribute NegocioLegal negocio,
+                               @RequestParam Long sectorId,
                                Model model,
                                RedirectAttributes redirectAttributes) {
 
-        // Validaciones básicas
         if (negocio.getIngresosLegales() < 0 || negocio.getDineroBlanqueado() < 0) {
             model.addAttribute("error", "Los ingresos y el dinero blanqueado no pueden ser negativos.");
             model.addAttribute("nombreOrganizacion", nombreOrganizacion);
-            model.addAttribute("tipos", negocioService.obtenerTiposUnicos());
+            model.addAttribute("sectores", negocioService.obtenerTodosLosSectores());
             return "nuevo-negocio";
         }
 
         if (negocio.getLvlRiesgoFBI() < 1 || negocio.getLvlRiesgoFBI() > 10) {
             model.addAttribute("error", "El riesgo FBI debe estar entre 1 y 10.");
             model.addAttribute("nombreOrganizacion", nombreOrganizacion);
-            model.addAttribute("tipos", negocioService.obtenerTiposUnicos());
+            model.addAttribute("sectores", negocioService.obtenerTodosLosSectores());
             return "nuevo-negocio";
         }
 
-        NegocioLegal guardado = negocioService.añadir(negocio);
+        NegocioLegal guardado = negocioService.añadir(negocio, sectorId);
         redirectAttributes.addFlashAttribute("mensaje",
                 "¡Negocio '" + guardado.getNombre() + "' registrado correctamente (ID: " + guardado.getId() + ")!");
 

@@ -19,9 +19,9 @@ public class NegocioLegalAPIController {
     }
 
     @GetMapping
-    public List<NegocioLegal> listar(@RequestParam(required = false) String tipo) {
-        if (tipo != null && !tipo.isBlank()) {
-            return negocioService.buscarPorTipo(tipo);
+    public List<NegocioLegal> listar(@RequestParam(required = false) String sector) {
+        if (sector != null && !sector.isBlank()) {
+            return negocioService.buscarPorSector(sector);
         }
         return negocioService.obtenerTodos();
     }
@@ -33,9 +33,9 @@ public class NegocioLegalAPIController {
                         HttpStatus.NOT_FOUND, "Negocio no encontrado con ID: " + id));
     }
 
-    @GetMapping("/tipo/{tipo}")
-    public List<NegocioLegal> buscarPorTipoEnRuta(@PathVariable String tipo) {
-        return negocioService.buscarPorTipo(tipo);
+    @GetMapping("/sector/{codigo}")
+    public List<NegocioLegal> buscarPorSectorEnRuta(@PathVariable String codigo) {
+        return negocioService.buscarPorSector(codigo);
     }
 
     @GetMapping("/riesgo")
