@@ -1,6 +1,7 @@
 package es.unex.mdai.omerta.controller;
 
 import es.unex.mdai.omerta.dto.NegocioDTO;
+import es.unex.mdai.omerta.model.NegocioLegal;
 import es.unex.mdai.omerta.repository.NegocioResumen;
 import es.unex.mdai.omerta.service.NegocioLegalService;
 import org.springframework.http.HttpStatus;
@@ -9,7 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-
+import es.unex.mdai.omerta.service.ConflictoBlanqueoException;
 import java.util.List;
 
 @RestController
@@ -82,5 +83,16 @@ public class NegocioLegalAPIController {
     @GetMapping("/resumen")
     public List<NegocioResumen> obtenerResumen() {
         return negocioService.obtenerResumenActivos();
+    }
+    @PostMapping("/{id}/blanquear")
+    public NegocioDTO registrarBlanqueo(@PathVariable Long id, @RequestParam double cantidad) {
+        NegocioLegal actualizado = negocioService.registrarBlanqueo(id, cantidad);
+        return NegocioDTO.fromEntity(actualizado);
+    }
+
+    @ExceptionHandler(ConflictoBlanqueoException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public String manejarConflictoTransaccional(ConflictoBlanqueoException ex) {
+        return ex.getMessage();
     }
 }

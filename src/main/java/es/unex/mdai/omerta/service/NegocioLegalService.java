@@ -124,4 +124,28 @@ public class NegocioLegalService {
         }
         return negocioRepository.findAll(pageable);
     }
+    @Transactional
+    public NegocioLegal registrarBlanqueo(Long id, double cantidad) {
+        NegocioLegal negocio = negocioRepository.findWithSectorById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Negocio no encontrado con ID: " + id));
+
+        // 1. Primera escritura en base de datos dentro de la transacción
+        negocio.setDineroBlanqueado(negocio.getDineroBlanqueado() + cantidad);
+        negocioRepository.saveAndFlush(negocio);
+
+        // 2. Segunda comprobación/auditoría: si falla, se deshace el saveAndFlush anterior (rollback)
+        if (cantidad <= 0) {
+            throw new ConflictoBlanqueoException("Rollback ejecutado: la cantidad a blanquear debe ser positiva.");
+        }
+        if (!negocio.isActivo()) {
+            throw new ConflictoBlanqueoException("Rollback ejecutado: no se puede operar sobre un negocio clausurado.");
+        }
+        if (negocio.getPorcentajeBlanqueo() > 90.0) {
+            throw new ConflictoBlanqueoException(
+                    String.format("Rollback ejecutado: la tasa de blanqueo (%.1f%%) supera el límite seguro del 90%%.",
+                            negocio.getPorcentajeBlanqueo()));
+        }
+
+        return negocio;
+    }
 }
