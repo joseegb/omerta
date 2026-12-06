@@ -6,6 +6,9 @@ import es.unex.mdai.omerta.service.NegocioLegalService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 
 import java.util.List;
 
@@ -20,11 +23,17 @@ public class NegocioLegalAPIController {
     }
 
     @GetMapping
-    public List<NegocioDTO> listar(@RequestParam(required = false) String sector) {
-        var lista = (sector != null && !sector.isBlank())
-                ? negocioService.buscarPorSector(sector)
-                : negocioService.obtenerTodos();
-        return lista.stream().map(NegocioDTO::fromEntity).toList();
+    public Page<NegocioDTO> listar(
+            @RequestParam(required = false) String sector,
+            @PageableDefault(size = 6, sort = "id") Pageable pageable) {
+        return negocioService.obtenerPaginados(sector, pageable)
+                .map(NegocioDTO::fromEntity);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public String manejarArgumentoInvalido(IllegalArgumentException ex) {
+        return ex.getMessage();
     }
 
     @GetMapping("/{id}")

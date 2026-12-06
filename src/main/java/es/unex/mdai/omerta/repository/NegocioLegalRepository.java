@@ -1,5 +1,6 @@
 package es.unex.mdai.omerta.repository;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import es.unex.mdai.omerta.model.NegocioLegal;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -55,4 +56,11 @@ public interface NegocioLegalRepository extends JpaRepository<NegocioLegal, Long
     List<NegocioResumen> obtenerResumenActivos();
     @EntityGraph(attributePaths = "sector")
     List<NegocioLegal> findBySectorId(Long sectorId);
+    // Paginación general con carga del sector
+    @EntityGraph(attributePaths = "sector")
+    Page<NegocioLegal> findAll(Pageable pageable);
+
+    // Paginación filtrada por código de sector
+    @EntityGraph(attributePaths = "sector")
+    Page<NegocioLegal> findBySectorCodigoIgnoreCase(String codigo, Pageable pageable);
 }

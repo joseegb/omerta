@@ -9,6 +9,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 
 import java.util.List;
 
@@ -32,16 +35,23 @@ public class NegocioLegalController {
     }
 
     @GetMapping
-    public String listar(@RequestParam(required = false) String sector, Model model) {
+    public String listar(@RequestParam(required = false) String sector,
+                         @PageableDefault(size = 6, sort = "id") Pageable pageable,
+                         Model model) {
         boolean filtrar = sector != null && !sector.isBlank();
-        List<NegocioLegal> lista = filtrar
-                ? negocioService.buscarPorSector(sector)
-                : negocioService.obtenerTodos();
+        Page<NegocioLegal> pagina = negocioService.obtenerPaginados(filtrar ? sector : null, pageable);
+
+        String sortActual = pageable.getSort().stream()
+                .findFirst()
+                .map(o -> o.getProperty() + "," + o.getDirection().name().toLowerCase())
+                .orElse("id,asc");
 
         model.addAttribute("nombreOrganizacion", nombreOrganizacion);
-        model.addAttribute("negocios", lista);
+        model.addAttribute("pagina", pagina);
+        model.addAttribute("negocios", pagina.getContent());
         model.addAttribute("sectores", negocioService.obtenerTodosLosSectores());
         model.addAttribute("sectorSeleccionado", filtrar ? sector : null);
+        model.addAttribute("sortActual", sortActual);
         model.addAttribute("fbiTipoBusca", fbiTipoBusca);
         model.addAttribute("incrementoRiesgo", incrementoRiesgo);
 

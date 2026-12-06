@@ -9,7 +9,10 @@ import es.unex.mdai.omerta.repository.SectorRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import java.util.Set;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +34,9 @@ public class NegocioLegalService {
         this.fbiTipoBusca = fbiTipoBusca;
         this.incrementoRiesgo = incrementoRiesgo;
     }
+    private static final Set<String> CAMPOS_ORDEN_VALIDOS = Set.of(
+            "id", "nombre", "encargado", "ingresosLegales", "dineroBlanqueado", "lvlRiesgoFBI"
+    );
 
     public List<NegocioLegal> obtenerTodos() {
         return negocioRepository.findAllByOrderByIdAsc();
@@ -106,5 +112,16 @@ public class NegocioLegalService {
             return Optional.empty();
         }
         return Optional.of(negocioRepository.findBySectorId(sectorId));
+    }
+    public Page<NegocioLegal> obtenerPaginados(String codigoSector, Pageable pageable) {
+        for (Sort.Order order : pageable.getSort()) {
+            if (!CAMPOS_ORDEN_VALIDOS.contains(order.getProperty())) {
+                throw new IllegalArgumentException("Campo de ordenación no permitido: " + order.getProperty());
+            }
+        }
+        if (codigoSector != null && !codigoSector.isBlank()) {
+            return negocioRepository.findBySectorCodigoIgnoreCase(codigoSector, pageable);
+        }
+        return negocioRepository.findAll(pageable);
     }
 }

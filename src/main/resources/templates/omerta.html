@@ -29,6 +29,17 @@
     </p>
 
     <p class="contador" th:text="${#lists.size(negocios)} + ' negocios bajo control'">13 negocios bajo control</p>
+    <div class="filtros" style="margin-bottom: 1rem;">
+        <span style="color: var(--texto-secundario); align-self: center; font-size: .85rem;">Ordenar por:</span>
+        <a th:href="@{/negocios(sector=${sectorSeleccionado}, sort='id,asc', size=${pagina.size})}"
+           th:classappend="${sortActual == 'id,asc'} ? 'activo'">ID (Asc)</a>
+        <a th:href="@{/negocios(sector=${sectorSeleccionado}, sort='nombre,asc', size=${pagina.size})}"
+           th:classappend="${sortActual == 'nombre,asc'} ? 'activo'">Nombre (A-Z)</a>
+        <a th:href="@{/negocios(sector=${sectorSeleccionado}, sort='lvlRiesgoFBI,desc', size=${pagina.size})}"
+           th:classappend="${sortActual == 'lvlRiesgoFBI,desc'} ? 'activo'">Mayor Riesgo FBI</a>
+        <a th:href="@{/negocios(sector=${sectorSeleccionado}, sort='dineroBlanqueado,desc', size=${pagina.size})}"
+           th:classappend="${sortActual == 'dineroBlanqueado,desc'} ? 'activo'">Mayor Blanqueo</a>
+    </div>
     <p class="aviso exito" th:if="${mensaje}" th:text="${mensaje}">¡Negocio registrado correctamente!</p>
 
     <p><a class="boton" th:href="@{/negocios/nuevo}">+ Registrar Nuevo Negocio</a></p>
@@ -74,6 +85,24 @@
             </div>
         </article>
     </section>
+    <nav class="acciones" th:if="${pagina.totalPages > 1}" style="margin-top: 1.5rem; justify-content: center; align-items: center;">
+        <a class="boton boton-secundario"
+           th:if="${pagina.hasPrevious()}"
+           th:href="@{/negocios(sector=${sectorSeleccionado}, page=${pagina.number - 1}, size=${pagina.size}, sort=${sortActual})}">
+            &laquo; Anterior
+        </a>
+
+        <span style="color: var(--texto-secundario); font-size: .9rem;"
+              th:text="'Página ' + (${pagina.number + 1}) + ' de ' + ${pagina.totalPages} + ' (' + ${pagina.totalElements} + ' negocios)'">
+        Página 1 de 3
+    </span>
+
+        <a class="boton boton-secundario"
+           th:if="${pagina.hasNext()}"
+           th:href="@{/negocios(sector=${sectorSeleccionado}, page=${pagina.number + 1}, size=${pagina.size}, sort=${sortActual})}">
+            Siguiente &raquo;
+        </a>
+    </nav>
 </main>
 
 </body>
