@@ -1,150 +1,262 @@
-# OMERTÀ · MDAI · Entrega 1
+# OMERTÀ · MDAI · Entrega 2
 
 ## Estudiante
 
-| Nombre | Usuario Git | Partes principales en las que ha trabajado |
-|--------|-------------|--------------------------------------------|
-| José Giménez Baselga | joseegb | Todo el proyecto: modelo (`NegocioLegal`), servicio (`NegocioLegalService`), API REST (`NegocioLegalAPIController`), controlador web (`NegocioLegalController`), plantillas Thymeleaf(`omerta.html`, `nuevo-negocio.html`, `index.html`), diseño de la hoja de estilos (`omerta.css`) y documentación. |
+| Nombre | Usuario Git | Partes principales en las que ha trabajado | 
+| ----- | ----- | ----- | 
+| José Giménez Baselga | joseegb | Desarrollo completo del proyecto: modelo relacional (`NegocioLegal`, `Sector`, `InspeccionFBI`), repositorios Spring Data JPA, servicio transaccional (`NegocioService`), DTOs (`NegocioDTO`), API REST, vistas Thymeleaf, tests de integración y documentación. | 
 
-## Temática
+## Temática y modelo de datos
 
-OMERTÀ es una aplicación web de gestión para organizaciones privadas y criminales centrada en el control de sus negocios fachada o "tapaderas" (`NegocioLegal`). Su objetivo es monitorizar el volumen de ingresos legales y el dinero blanqueado, así como evaluar el nivel de escrutinio e investigación del FBI sobre cada establecimiento. En esta primera entrega se presenta un prototipo en memoria que permite consultar, filtrar y registrar negocios tanto desde una API REST como desde la interfaz web Thymeleaf.
+**OMERTÀ** es una aplicación web de gestión para una organización que administra negocios fachada o «tapaderas» (`NegocioLegal`). Permite monitorizar ingresos legítimos frente a volumen de dinero blanqueado, controlar el riesgo de escrutinio del FBI por sector operativo, registrar inspecciones federales y ejecutar operaciones de blanqueo en bloque garantizando la integridad transaccional «todo o nada».
 
-Entidad principal: `NegocioLegal`.
+### Entidades principales
 
-| Atributo | Tipo | Descripción |
-|----------|------|-------------|
-| `id` | `Long` | Identificador único, asignado automáticamente por el servicio |
-| `nombre` | `String` | Nombre comercial del establecimiento tapadera |
-| `tipo` | `String` | Tipo o sector del negocio (`LAVANDERIA`, `RESTAURANTE`, `CONSTRUCCION`, `NIGHTCLUB`, etc.) |
-| `encargado` | `String` | Nombre del responsable o encargado del negocio |
-| `ingresosLegales` | `double` | Ingresos procedentes de la actividad comercial legítima (€) |
-| `dineroBlanqueado` | `double` | Volumen de dinero de origen ilícito blanqueado (€) |
-| `lvlRiesgoFBI` | `int` | Nivel de riesgo o investigación del FBI (escala de 1 a 10) |
-| `activo` | `boolean` | Estado operativo del negocio (`true` = Operativo, `false` = Clausurado) |
+* **`NegocioLegal`** (tabla `negocios_legales`):
 
-Valores calculados:
-- `getIngresoTotalReal()`: Devuelve la suma de `ingresosLegales + dineroBlanqueado`. Aparece en el JSON como `ingresoTotalReal`.
-- `getPorcentajeBlanqueo()`: Devuelve el porcentaje de dinero blanqueado sobre el ingreso total real (`(dineroBlanqueado / ingresoTotalReal) * 100`).
+  * **Atributos:** `id` (`Long`), `nombre` (`String`), `sector` (`Sector`, relación `@ManyToOne(fetch = FetchType.LAZY, optional = false)`), `encargado` (`String`), `ingresosLegales` (`double`), `dineroBlanqueado` (`double`), `lvlRiesgoFBI` (`int`), `inspeccionesSuperadas` (`Integer`, opcional/anulable), `estadoOperativo` (`EstadoNegocio`, enum mapeado como `STRING`: `OPERATIVO`, `EN_INVESTIGACION`, `CLAUSURADO`), `activo` (`boolean`) e `inspecciones` (`List<InspeccionFBI>`, relación `@OneToMany` con `cascade = CascadeType.ALL` y `orphanRemoval = true`).
 
-Este repositorio contiene la aplicación completa de OMERTÀ desarrollada con Spring Boot y Thymeleaf.
+  * **Valores calculados:**
+
+    * `getIngresoTotalReal()`: suma de `ingresosLegales + dineroBlanqueado` redondeada a 2 decimales (`ingresoTotalReal` en el DTO).
+
+    * `getPorcentajeBlanqueo()`: porcentaje `(dineroBlanqueado / ingresoTotalReal) * 100` redondeado a 1 decimal (`porcentajeBlanqueo` en el DTO).
+
+* **`Sector`** (tabla `sectores`):
+
+  * **Atributos:** `id` (`Long`), `codigo` (`String`, único), `nombre` (`String`), `descripcion` (`String`), `riesgoBaseFBI` (`int`).
+
+* **`InspeccionFBI`** (tabla `inspecciones_fbi`, entidad hija en la ficha de detalle):
+
+  * **Atributos:** `id` (`Long`), `agenteACargo` (`String`), `fecha` (`LocalDateTime`), `puntuacionSospecha` (`int`, 1–10), `superada` (`boolean`), `observaciones` (`String`) y `negocio` (`NegocioLegal`).
+
+### Relación principal
+
+* **Cardinalidad:** muchos `NegocioLegal` $\rightarrow$ un `Sector` (`@ManyToOne`); la clave ajena `sector_id` (`NOT NULL`) reside en la tabla `negocios_legales`. Adicionalmente, un `NegocioLegal` puede tener muchas `InspeccionFBI` (`@OneToMany` bidireccional con clave ajena `negocio_id` en `inspecciones_fbi`).
 
 ## Vídeo de presentación
 
-https://youtu.be/ZJ2FTOQyB80
+https://youtu.be/gQ4JdtGdVec
 
 ## Cómo arrancar
 
 Requisitos: JDK 21.
 
+```powershell
 ./mvnw spring-boot:run
+```
 
-Página de inicio: http://localhost:8080/
+* **Página de inicio:** http://localhost:8080/
 
-Para compilar y empaquetar el ejecutable:
+* **Listado de negocios:** http://localhost:8080/negocios
 
-./mvnw clean package
+* **Consola de H2:** http://localhost:8080/h2-console
 
-Para ejecutar el ejecutable `.jar` (utilizado en la demostración de la configuración externa):
+* **JDBC URL:** `jdbc:h2:file:./data/omerta` · **Usuario:** `sa` · **Contraseña:** *(vacía)*
 
-java -jar target/omerta-0.0.1-SNAPSHOT.jar
+* **Para empezar de cero** (tras cambiar una entidad o reiniciar los datos iniciales): detener la aplicación y borrar la carpeta `data/`.
 
-Los datos viven en memoria: al reiniciar la aplicación se vuelven a cargar los 12 negocios de ejemplo definidos en el servicio.
+## Esquema generado (salida real del arranque)
+
+```sql
+Hibernate: 
+    create table inspecciones_fbi (
+        id bigint generated by default as identity,
+        agente_a_cargo varchar(50) not null,
+        fecha timestamp(6) not null,
+        observaciones varchar(280),
+        puntuacion_sospecha integer not null,
+        superada boolean not null,
+        negocio_id bigint not null,
+        primary key (id)
+    )
+Hibernate: 
+    create table negocios_legales (
+        id bigint generated by default as identity,
+        activo boolean not null,
+        dinero_blanqueado float(53) not null,
+        encargado varchar(50) not null,
+        estado_operativo enum ('CLAUSURADO','EN_INVESTIGACION','OPERATIVO') not null,
+        ingresos_legales float(53) not null,
+        inspecciones_superadas integer,
+        lvl_riesgo_fbi integer not null,
+        nombre varchar(80) not null,
+        sector_id bigint not null,
+        primary key (id)
+    )
+Hibernate: 
+    create table sectores (
+        id bigint generated by default as identity,
+        codigo varchar(30) not null,
+        descripcion varchar(250),
+        nombre varchar(80) not null,
+        riesgo_base_fbi integer not null,
+        primary key (id)
+    )
+Hibernate: 
+    alter table if exists sectores 
+       drop constraint if exists UKrxu5gekvchdkgjw9dvb7uyvgy
+Hibernate: 
+    alter table if exists sectores 
+       add constraint UKrxu5gekvchdkgjw9dvb7uyvgy unique (codigo)
+Hibernate: 
+    alter table if exists inspecciones_fbi 
+       add constraint FKh2rr4qjkrbthyjh99i9e9qsje 
+       foreign key (negocio_id) 
+       references negocios_legales
+Hibernate: 
+    alter table if exists negocios_legales 
+       add constraint FK5b3mwhgt7t7svvia4nwiyx5s6 
+       foreign key (sector_id) 
+       references sectores
+```
+
+## Consultas
+
+| Método del repositorio (`NegocioLegalRepository`) | Tipo (derivada / JPQL / proyección) | Para qué sirve | 
+| ----- | ----- | ----- | 
+| `findBySectorCodigoIgnoreCase(String codigo, Pageable pageable)` | Derivada (`Page` + `@EntityGraph`) | Pagina y ordena negocios filtrando por el código del sector asociado sin importar mayúsculas. | 
+| `findByNombreContainingIgnoreCaseOrderByNombreAsc(String texto)` | Derivada (`@EntityGraph`) | Busca negocios cuyo nombre contenga una subcadena, ordenados alfabéticamente. | 
+| `findByLvlRiesgoFBIGreaterThanEqualOrderByLvlRiesgoFBIDesc(int riesgoMinimo)` | Derivada (`@EntityGraph`) | Filtra negocios cuyo nivel de riesgo FBI sea mayor o igual al umbral indicado, ordenados de mayor a menor riesgo. | 
+| `findByLvlRiesgoFBIBetween(int min, int max)` | Derivada (`@EntityGraph`) | Obtiene los negocios comprendidos en un intervalo cerrado de riesgo FBI `[min, max]`. | 
+| `buscarActivosPorVolumenMinimo(@Param("minTotal") double minTotal)` | JPQL (`@Query` + `@EntityGraph`) | Filtra negocios activos cuya suma `ingresosLegales + dineroBlanqueado` alcance `:minTotal`, ordenados por volumen total descendente. | 
+| `obtenerResumenActivos()` | Proyección JPQL (`record NegocioResumen`) | Proyecta directamente en un `record` ligero (`id`, `nombre`, `encargado`, `lvlRiesgoFBI`, `estadoOperativo`) los negocios activos ordenados por riesgo. | 
+| `findConInspeccionesById(Long id)` | Derivada + `@EntityGraph` | Carga en una única consulta SQL (`LEFT JOIN`) el negocio, su `sector` y su colección `inspecciones` para la ficha de detalle. | 
+| `calcularMediaSospecha(@Param("negocioId") Long negocioId)` | Agregación JPQL (`@Query`) | Calcula en base de datos (`COALESCE(AVG(...), 0.0)`) la puntuación media de sospecha de las inspecciones de un negocio. | 
+
+SQL que lanza Hibernate para la consulta JPQL `buscarActivosPorVolumenMinimo` (copiado del log):
+
+```sql
+Hibernate: 
+    select
+        nl1_0.id,
+        nl1_0.activo,
+        nl1_0.dinero_blanqueado,
+        nl1_0.encargado,
+        nl1_0.estado_operativo,
+        nl1_0.ingresos_legales,
+        nl1_0.inspecciones_superadas,
+        nl1_0.lvl_riesgo_fbi,
+        nl1_0.nombre,
+        nl1_0.sector_id,
+        s1_0.id,
+        s1_0.codigo,
+        s1_0.descripcion,
+        s1_0.nombre,
+        s1_0.riesgo_base_fbi 
+    from
+        negocios_legales nl1_0 
+    join
+        sectores s1_0 
+            on s1_0.id=nl1_0.sector_id 
+    where
+        nl1_0.activo=true 
+        and (
+            nl1_0.ingresos_legales+nl1_0.dinero_blanqueado
+        )>=? 
+    order by
+        (nl1_0.ingresos_legales+nl1_0.dinero_blanqueado) desc
+
+```
 
 ## API REST
 
-| Método | Ruta | Parámetros | Respuesta |
-|--------|------|------------|-----------|
-| GET | `/api/negocios` | `tipo` (opcional: e.g. `LAVANDERIA`, `RESTAURANTE`) | 200 y lista JSON. Sin parámetro, todos los negocios. |
-| GET | `/api/negocios/{id}` | `id` numérico | 200 y objeto JSON. 404 si no existe el id. 400 si el id no es un número. |
-| GET | `/api/negocios/tipo/{tipo}` | `tipo` en la ruta (e.g. `RESTAURANTE`) | 200 y lista JSON de negocios pertenecientes a ese tipo. |
-| GET | `/api/negocios/riesgo` | `min` (opcional, por defecto 5) | 200 y lista de negocios con `lvlRiesgoFBI` mayor o igual a `min`. |
+| Método | Ruta | Parámetros | Respuesta | 
+| ----- | ----- | ----- | ----- | 
+| `GET` | `/api/negocios` | `sector` (opcional), `page`, `size`, `sort` (por defecto `size=6, sort=id`) | `200` y `Page<NegocioDTO>` JSON. `400` si `sort` indica un campo no permitido. | 
+| `GET` | `/api/negocios/{id}` | `id` numérico en ruta | `200` y `NegocioDTO` JSON. `404` si no existe. `400` si `id` no es numérico. | 
+| `GET` | `/api/negocios/sector/{codigo}` | `codigo` de sector en ruta | `200` y `List<NegocioDTO>` del sector indicado. | 
+| `GET` | `/api/negocios/buscar` | `q` (texto obligatorio) | `200` y `List<NegocioDTO>` cuyo nombre contiene `q`. | 
+| `GET` | `/api/negocios/riesgo` | `min` (opcional, por defecto `5`) | `200` y `List<NegocioDTO>` con `lvlRiesgoFBI >= min`. | 
+| `GET` | `/api/negocios/rango-riesgo` | `min`, `max` (obligatorios) | `200` y `List<NegocioDTO>` con riesgo en `[min, max]`. | 
+| `GET` | `/api/negocios/volumen-alto` | `minTotal` (opcional, por defecto `100000`) | `200` y `List<NegocioDTO>` activos que superan `minTotal`. | 
+| `GET` | `/api/negocios/resumen` | Ninguno | `200` y `List<NegocioResumen>` (proyección DTO ligera). | 
+| `POST` | `/api/negocios/operacion-sector` | `sectorId`, `cantidad` | `200` con el número (`int`) de negocios actualizados. `409 Conflict` si se incumple la regla de seguridad (rollback). | 
+| `POST` | `/api/negocios/{id}/inspecciones` | `id` en ruta + JSON `InspeccionFBI` | `201 Created` con la inspección creada. `404` si el negocio no existe. | 
+| `DELETE` | `/api/negocios/{id}/inspecciones/{inspeccionId}` | `id` e `inspeccionId` en ruta | `204 No Content` al eliminarla (`orphanRemoval`). `404` si no existe. | 
+| `GET` | `/api/sectores` | Ninguno | `200` y `List<Sector>` ordenados por código. | 
+| `GET` | `/api/sectores/{id}/negocios` | `id` de sector en ruta | `200` y `List<NegocioDTO>` del sector. `404` si el sector no existe. | 
 
 ### Ejemplos (salidas reales)
 
-Detalle de un negocio:
+```powershell
+PS C:\Users\Usuario\Desktop\omerta> curl.exe -s "http://localhost:8080/api/negocios?page=0&size=3&sort=dineroBlanqueado,desc"
+{"content":[{"id":11,"nombre":"Casino El Dorado","sectorId":8,"sectorCodigo":"CASINO","sectorNombre":"Juego y Apuestas","encargado":"Silvio Dante","ingresosLegales":120000.0,"dineroBlanqueado":500000.0,"ingresoTotalReal":620000.0,"porcentajeBlanqueo":80.6,"lvlRiesgoFBI":8,"inspeccionesSuperadas":null,"estadoOperativo":"EN_INVESTIGACION","activo":true},{"id":3,"nombre":"Construcciones El Cimiento","sectorId":3,"sectorCodigo":"CONSTRUCCION","sectorNombre":"Construcción y Reformas","encargado":"Frankie Carbone","ingresosLegales":180000.0,"dineroBlanqueado":420000.0,"ingresoTotalReal":600000.0,"porcentajeBlanqueo":70.0,"lvlRiesgoFBI":8,"inspeccionesSuperadas":5,"estadoOperativo":"EN_INVESTIGACION","activo":true},{"id":5,"nombre":"Importaciones El Silencio","sectorId":5,"sectorCodigo":"IMPORT_EXPORT","sectorNombre":"Comercio Internacional","encargado":"Paulie Gualtieri","ingresosLegales":210000.0,"dineroBlanqueado":310000.0,"ingresoTotalReal":520000.0,"porcentajeBlanqueo":59.6,"lvlRiesgoFBI":5,"inspeccionesSuperadas":6,"estadoOperativo":"OPERATIVO","activo":true}],"empty":false,"first":true,"last":false,"number":0,"numberOfElements":3,"pageable":{"offset":0,"pageNumber":0,"pageSize":3,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":3,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":13,"totalPages":5}
+```
 
-PS C:\Users\Usuario\Desktop\omerta> curl.exe -i localhost:8080/api/negocios/1
-HTTP/1.1 200
-Content-Type: application/json
-Content-Length: 225
-Date: Sun, 25 Oct 2026 18:35:31 GMT
-
-{"id":1,"nombre":"Lavandería La Pulcra","tipo":"LAVANDERIA","encargado":"Tony Soprano","ingresosLegales":12000.0,"dineroBlanqueado":48000.0,"lvlRiesgoFBI":3,"activo":true,"ingresoTotalReal":60000.0,"porcentajeBlanqueo":80.0}
-
-Negocio que no existe (404):
-
-PS C:\Users\Usuario\Desktop\omerta> curl.exe -i localhost:8080/api/negocios/9999
-HTTP/1.1 404
-Content-Type: application/json
-Transfer-Encoding: chunked
-Date: Sun, 25 Oct 2026 18:35:53 GMT
-
-{"timestamp":"2026-10-25T18:35:53.054Z","status":404,"error":"Not Found","path":"/api/negocios/9999"}
-
-Id que no es un número (400):
-
-PS C:\Users\Usuario\Desktop\omerta> curl.exe -i localhost:8080/api/negocios/abc
+```powershell
+PS C:\Users\Usuario\Desktop\omerta> curl.exe -i "http://localhost:8080/api/negocios?sort=noexiste"
 HTTP/1.1 400
-Content-Type: application/json
-Transfer-Encoding: chunked
-Date: Sun, 25 Oct 2026 18:36:31 GMT
+Content-Type: text/plain;charset=UTF-8
+Content-Length: 43
+Date: Sun, 06 Dec 2026 18:21:25 GMT
 Connection: close
 
-{"timestamp":"2026-10-25T18:36:31.975Z","status":400,"error":"Bad Request","path":"/api/negocios/abc"}
+Campo de ordenación no permitido: noexiste
+```
+### Operación transaccional (confirmación y rollback)
 
-Búsqueda por tipo en la ruta (GET /api/negocios/tipo/RESTAURANTE):
+1. **Confirmación (`200 OK`):** reparto válido de efectivo entre todos los negocios de un sector operativo sin superar el límite del 90 % de tasa de blanqueo:
 
-PS C:\Users\Usuario\Desktop\omerta> curl.exe -i localhost:8080/api/negocios/tipo/RESTAURANTE
+```powershell
+PS C:\Users\Usuario\Desktop\omerta>  curl.exe -i -X POST "http://localhost:8080/api/negocios/operacion-sector?sectorId=5&cantidad=2000"
 HTTP/1.1 200
 Content-Type: application/json
-Content-Length: 474
-Date: Sun, 25 Oct 2026 18:36:58 GMT
+Content-Length: 1
+Date: Sun, 06 Dec 2026 18:25:05 GMT
 
-[{"id":2,"nombre":"Pizzería Don Corleone","tipo":"RESTAURANTE","encargado":"Vito C.","ingresosLegales":25000.0,"dineroBlanqueado":95000.0,"lvlRiesgoFBI":9,"activo":true,"ingresoTotalReal":120000.0,"porcentajeBlanqueo":79.16666666666666},{"id":10,"nombre":"Trattoria Vesuvio","tipo":"RESTAURANTE","encargado":"Artie Bucco","ingresosLegales":30000.0,"dineroBlanqueado":15000.0,"lvlRiesgoFBI":4,"activo":true,"ingresoTotalReal":45000.0,"porcentajeBlanqueo":33.33333333333333}]
+1
+```
 
-Consulta de negocios por nivel de riesgo mínimo (GET /api/negocios/riesgo?min=8):
+2. **Rollback (`409 Conflict`):** intento de repartir una cantidad excesiva en un sector donde al menos un negocio supera el 90 % de tasa de blanqueo (o está clausurado). La excepción provoca la reversión completa de la transacción:
 
-PS C:\Users\Usuario\Desktop\omerta> curl.exe -i "localhost:8080/api/negocios/riesgo?min=8"
-HTTP/1.1 200
+```powershell
+PS C:\Users\Usuario\Desktop\omerta> curl.exe -i -X POST "http://localhost:8080/api/negocios/operacion-sector?sectorId=1&cantidad=500000"
+HTTP/1.1 409
 Content-Type: application/json
-Content-Length: 1203
-Date: Sun, 25 Oct 2026 18:37:27 GMT
+Transfer-Encoding: chunked
+Date: Sun, 06 Dec 2026 18:22:34 GMT
 
-[{"id":2,"nombre":"Pizzería Don Corleone","tipo":"RESTAURANTE","encargado":"Vito C.","ingresosLegales":25000.0,"dineroBlanqueado":95000.0,"lvlRiesgoFBI":9,"activo":true,"ingresoTotalReal":120000.0,"porcentajeBlanqueo":79.16666666666666},{"id":3,"nombre":"Construcciones El Cimiento","tipo":"CONSTRUCCION","encargado":"Frankie Carbone","ingresosLegales":180000.0,"dineroBlanqueado":420000.0,"lvlRiesgoFBI":8,"activo":true,"ingresoTotalReal":600000.0,"porcentajeBlanqueo":70.0},{"id":4,"nombre":"Club Nocturno El Terciopelo","tipo":"NIGHTCLUB","encargado":"Silvio Dante","ingresosLegales":35000.0,"dineroBlanqueado":150000.0,"lvlRiesgoFBI":9,"activo":true,"ingresoTotalReal":185000.0,"porcentajeBlanqueo":81.08108108108108},{"id":11,"nombre":"Casino El Dorado","tipo":"CASINO","encargado":"Silvio Dante","ingresosLegales":120000.0,"dineroBlanqueado":500000.0,"lvlRiesgoFBI":8,"activo":true,"ingresoTotalReal":620000.0,"porcentajeBlanqueo":80.64516129032258},{"id":12,"nombre":"Lavandería SúperLimpio","tipo":"LAVANDERIA","encargado":"Paulie Gualtieri","ingresosLegales":5000.0,"dineroBlanqueado":60000.0,"lvlRiesgoFBI":9,"activo":false,"ingresoTotalReal":65000.0,"porcentajeBlanqueo":92.3076923076923}]
+{"timestamp":"2026-12-06T18:22:34.795Z","status":409,"error":"Conflict","trace":"org.springframework.web.server.ResponseStatusException: 409 CONFLICT \"Lavandería La Pulcra alcanzaría un 97,9% de blanqueo (límite 90%). Operación cancelada: no se ha modificado ningún negocio.
+```
+
+3. **Comprobación de integridad tras el rollback:** el registro conserva exactamente su valor previo a la operación fallida:
+
+```powershell
+PS C:\Users\Usuario\Desktop\omerta> curl.exe -s "http://localhost:8080/api/negocios/1"
+{"id":1,"nombre":"Lavandería La Pulcra","sectorId":1,"sectorCodigo":"LAVANDERIA","sectorNombre":"Lavandería y Tintorería","encargado":"Tony Soprano","ingresosLegales":12000.0,"dineroBlanqueado":48000.0,"ingresoTotalReal":60000.0,"porcentajeBlanqueo":80.0,"lvlRiesgoFBI":3,"inspeccionesSuperadas":4,"estadoOperativo":"OPERATIVO","activo":true}
+```
 
 ## Vistas
 
-| Ruta | Qué muestra |
-|------|-------------|
-| `/` | Menú principal estático con acceso directo al panel visual y a la API REST. |
-| `/negocios` | Listado general de negocios tapadera con barra de filtros por categoría. Muestra la alerta FBI activa, las tarjetas de cada local y el desglose de finanzas. |
-| `/negocios?tipo=RESTAURANTE` | Listado filtrado por la categoría seleccionada. |
-| `/negocios/nuevo` | Formulario HTML de alta para registrar un nuevo negocio tapadera con validación en servidor. |
+| Ruta | Qué muestra | 
+| ----- | ----- | 
+| `GET /` | Página de portada (`index.html`) con presentación de la organización, resumen operativo y acceso directo al panel de control y a la API. | 
+| `GET /negocios` | Panel principal (`omerta.html`) con filtros por `Sector`, ordenación por columnas (`id`, `nombre`, `lvlRiesgoFBI`, `dineroBlanqueado`), paginación completa (`Page`), selector de tamaño de página (`6`, `12`, `24`) y formulario inferior para ejecutar la operación de blanqueo transaccional por sector con avisos flash de éxito o rollback. | 
+| `GET /negocios/{id}` | Ficha de detalle (`detalle-negocio.html`) con los datos del negocio, información de su `Sector`, media de sospecha calculada por JPQL, historial de `InspeccionFBI` y formularios para registrar o eliminar inspecciones (`orphanRemoval`). | 
+| `GET /negocios/nuevo` | Formulario de alta (`nuevo-negocio.html`) con desplegable dinámico de sectores cargados desde H2, validaciones de servidor y redirección PRG tras guardar. | 
 
 ## Configuración
 
-Las propiedades propias están en `src/main/resources/application.properties`, bajo el prefijo `omerta`.
-
-| Propiedad | Valor por defecto | Efecto |
-|-----------|-------------------|--------|
-| `omerta.nombre` | `OMERTÁ App` | Nombre de la organización mostrado en las cabeceras y títulos de las vistas. |
-| `omerta.fbi.tipo-objetivo` | `RESTAURANTE` | Sector de negocio sobre el que la alerta especial del FBI centra su foco de investigación. |
-| `omerta.fbi.incremento-riesgo` | `2` | Puntos de incremento automático aplicados al `lvlRiesgoFBI` cuando se crea un negocio del tipo investigado. |
-
-Demostración: por defecto, la investigación del FBI se centra en los locales de tipo `RESTAURANTE` incrementando su riesgo en 2 puntos. Al arrancar el archivo `.jar` modificando los parámetros a sector `CASINO` con incremento 3:
-
-java -jar target/omerta-0.0.1-SNAPSHOT.jar --omerta.fbi.tipo-objetivo=CASINO --omerta.fbi.incremento-riesgo=3
-
-Al registrar un nuevo negocio de tipo `CASINO` con riesgo inicial de 8, el servicio aplicará automáticamente el incremento (+3) elevando el riesgo a 11, lo que superará el umbral máximo de 10 y clausurará automáticamente el establecimiento (`activo = false`).
+| Propiedad | Valor | Efecto | 
+| ----- | ----- | ----- | 
+| `spring.datasource.url` | `jdbc:h2:file:./data/omerta` | Persiste la base de datos H2 en fichero local (`./data/omerta.mv.db`) para conservar los datos entre reinicios. | 
+| `spring.jpa.hibernate.ddl-auto` | `update` | Crea y actualiza automáticamente las tablas y restricciones a partir de las entidades `@Entity`. | 
+| `spring.jpa.open-in-view` | `false` | Cierra la sesión de Hibernate al terminar la capa `@Service`, obligando a resolver las asociaciones `LAZY` explícitamente mediante `@EntityGraph` o DTOs y evitando consultas ocultas en las vistas. | 
+| `spring.jpa.show-sql` | `true` | Muestra en la consola las sentencias SQL generadas por Hibernate (junto con `format_sql=true`). | 
+| `spring.h2.console.enabled` | `true` | Habilita la consola web de administración de H2 en `/h2-console`. | 
+| `omerta.nombre` | `OMERTÀ Syndicate` | Propiedad de dominio que personaliza el título de la organización en las cabeceras de todas las vistas Thymeleaf. | 
+| `omerta.fbi.sector-objetivo` | `RESTAURANTE` | Código del sector bajo vigilancia especial del FBI: los nuevos negocios dados de alta en este sector reciben automáticamente un incremento de riesgo. | 
+| `omerta.fbi.incremento-riesgo` | `2` | Puntos de riesgo FBI añadidos automáticamente al registrar un negocio en el `sector-objetivo` (clausurándolo si supera el nivel 10). | 
 
 ## Decisiones de diseño
 
-- **Por qué esta entidad y estos atributos.** El negocio tapadera (`NegocioLegal`) es la entidad central para el control de la red de blanqueo de capitales. Cuenta con 8 atributos de 5 tipos distintos (`Long`, `String`, `double`, `int`, `boolean`) y 2 valores calculados (`ingresoTotalReal` y `porcentajeBlanqueo`) que aportan métricas clave para las vistas Thymeleaf y los datos JSON.
-- **Inyección de dependencias estricta por constructor.** Todos los controladores (`NegocioLegalController`, `NegocioLegalAPIController`) y el servicio (`NegocioLegalService`) utilizan inyección explícita por constructor con atributos declarados como `final`, evitando el uso de anotaciones `@Autowired` en campos.
-- **Lógica de negocio desacoplada en el servicio.** La regla de aplicación del incremento del riesgo FBI y la desactivación automática del negocio cuando supera un nivel de riesgo de 10 están encapsuladas en `NegocioLegalService`.
-- **Manejo seguro de concurrencia en memoria.** Se hace uso de la colección thread-safe `CopyOnWriteArrayList` en `NegocioLegalService` para garantizar la lecto-escritura concurrente sin bloqueos innecesarios en memoria, asegurando además la generación sincrónicamente segura de IDs correlativos mediante el bloque `synchronized` en el método `añadir`.
-- **Un solo servicio para dos controladores.** `NegocioLegalController` (vistas Thymeleaf) y `NegocioLegalAPIController` (API REST) comparten el mismo bean de servicio registrado en el contenedor Spring Boot.
-- **Validación en servidor y patrón PRG.** `NegocioLegalController` valida en servidor que los ingresos y montos blanqueados sean no negativos y que el nivel de riesgo FBI esté acotado entre 1 y 10. Tras guardar el negocio con éxito, aplica redirección (`redirect:/negocios`) con `RedirectAttributes` (patrón Post-Redirect-Get) para prevenir el envío duplicado del formulario al recargar.
-- **Diseño visual con CSS propio (`omerta.css`).** Se implementó una hoja de estilos temática sobria con fondo oscuro (`#121212`), acentos dorados (`#c5a059`) y tonos rojo sangre (`#8b0000`), sin depender de frameworks externos. Incluye layout adaptable con CSS Grid/Flexbox, resaltado visual diferenciado para negocios de alto riesgo (borde rojo e insignia FBI cuando `lvlRiesgoFBI >= 7`) y negocios clausurados (`opacity: 0.55`).
-- **Qué cambiaría al pasar a base de datos en la entrega 2.** Únicamente `NegocioLegalService`: la colección `CopyOnWriteArrayList` se sustituiría por una interfaz `NegocioLegalRepository` de Spring Data JPA, y la clase `NegocioLegal` se anotaría con `@Entity` y `@Id`. Los controladores, las plantillas HTML y la API REST permanecerían intactos.
+* **Por qué esta segunda entidad (`Sector`) y qué atributo de la Entrega 1 normaliza:** En la Entrega 1, la clasificación del establecimiento se almacenaba como un `String tipo` libre dentro de `NegocioLegal`, lo que permitía erratas (`"RESTAURANTE"` vs. `"Restaurante"`) e impedía asociar metadatos propios de cada ramo. La entidad `Sector` normaliza ese atributo en una tabla maestra `sectores` con código único, descripción y riesgo base del FBI, vinculada mediante clave ajena `sector_id` (`@ManyToOne`). Adicionalmente, se incorpora `InspeccionFBI` (`@OneToMany`) para modelar el historial de auditorías de cada negocio.
+
+* **Primitivos frente a envoltorios: un caso y su porqué:** En `NegocioLegal` se emplean tipos primitivos (`double ingresosLegales`, `int lvlRiesgoFBI`, `boolean activo`) para atributos obligatorios que siempre tienen un valor numérico o lógico definido y nunca admiten `null` en la base de datos. En cambio, para `inspeccionesSuperadas` se utiliza el envoltorio `Integer` porque un negocio recién dado de alta puede no haber pasado todavía ninguna inspección (ausencia de dato representada como `null` en SQL, distinto de `0` inspecciones superadas).
+
+* **Cómo cargamos el relacionado sin `LazyInitializationException` ni problema** $N+1$**:** La relación `@ManyToOne` hacia `Sector` está configurada con `fetch = FetchType.LAZY` y la propiedad `spring.jpa.open-in-view` está desactivada (`false`). Para evitar tanto una `LazyInitializationException` al mapear a `NegocioDTO` o renderizar Thymeleaf como $N$ consultas adicionales por página, los métodos de consulta del repositorio están anotados con `@EntityGraph(attributePaths = {"sector"})` (y `{"sector", "inspecciones"}` en `findConInspeccionesById`), resolviendo los datos relacionados en una única sentencia SQL `JOIN`.
+
+* **`Page` o `Slice`, y qué campos de orden permitimos:** Se utiliza `Page<NegocioLegal>` tanto en la API REST (`Page<NegocioDTO>`) como en la vista principal (`omerta.html`), ya que la interfaz necesita conocer `totalElements` y `totalPages` para dibujar la barra de paginación numerada y el contador total de negocios bajo control. En `NegocioService.buscarPagina`, se valida cada propiedad de `Pageable.getSort()` contra una lista blanca (`CAMPOS_ORDEN_VALIDOS`: `id`, `nombre`, `encargado`, `ingresosLegales`, `dineroBlanqueado`, `lvlRiesgoFBI`), lanzando `IllegalArgumentException` (que el controlador traduce a `400 Bad Request`) si se solicita un campo inexistente.
+
+* **Qué regla protege la operación transaccional y por qué debe ser «todo o nada»:** El método `@Transactional aplicarBlanqueoPorSector(Long sectorId, double cantidad)` reparte una partida de efectivo entre todos los negocios de un sector modificando las entidades gestionadas (*dirty checking*). La regla de negocio exige que ningún negocio del sector esté clausurado (`!activo`) ni supere tras el reparto el **90 % de tasa de blanqueo** (`LIMITE_BLANQUEO_PORCENTAJE`). Debe ejecutarse como una transacción atómica «todo o nada» porque una partida de blanqueo en bloque solo es segura si toda la red del sector puede absorberla sin disparar las alarmas del FBI; si el tercer negocio incumple el límite, lanzar `BlanqueoNoPermitidoException` provoca un *rollback* automático que revierte también los cambios realizados sobre los negocios anteriores.

@@ -1,7 +1,6 @@
 package es.unex.mdai.omerta.model;
 
 import jakarta.persistence.*;
-import java.util.Objects;
 
 @Entity
 @Table(name = "sectores")
@@ -23,8 +22,7 @@ public class Sector {
     @Column(name = "riesgo_base_fbi", nullable = false)
     private int riesgoBaseFBI;
 
-    protected Sector() {
-        // Constructor sin argumentos requerido por JPA
+    public Sector() {
     }
 
     public Sector(String codigo, String nombre, String descripcion, int riesgoBaseFBI) {
@@ -50,14 +48,7 @@ public class Sector {
     public void setRiesgoBaseFBI(int riesgoBaseFBI) { this.riesgoBaseFBI = riesgoBaseFBI; }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Sector sector)) return false;
-        return id != null && Objects.equals(id, sector.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return getClass().hashCode();
+    public String toString() {
+        return codigo;
     }
 }

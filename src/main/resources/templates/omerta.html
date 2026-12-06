@@ -5,6 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${nombreOrganizacion} + ' · Negocios'">OMERTÀ · Negocios</title>
     <link rel="stylesheet" th:href="@{/omerta.css}" href="/omerta.css">
+    <style>
+        .barra-herramientas { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin: 0 0 1.25rem; }
+        .orden { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+        .orden span { color: var(--texto-secundario); font-size: .85rem; margin-right: .2rem; }
+        .orden a { padding: .3rem .7rem; border: 1px solid var(--borde); border-radius: 4px; color: var(--texto-secundario); text-decoration: none; font-size: .82rem; }
+        .orden a:hover { border-color: var(--dorado-mafia); color: var(--texto); }
+        .orden a.activo { background: var(--dorado-mafia); border-color: var(--dorado-mafia); color: #000; font-weight: bold; }
+        .paginacion { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; justify-content: center; margin: 2rem 0 1rem; }
+        .paginacion a, .paginacion .actual { min-width: 2.2rem; text-align: center; padding: .35rem .65rem; border: 1px solid var(--borde); border-radius: 4px; text-decoration: none; color: var(--texto); }
+        .paginacion a:hover { border-color: var(--dorado-mafia); }
+        .paginacion .actual { background: var(--dorado-mafia); border-color: var(--dorado-mafia); color: #000; font-weight: bold; }
+        .paginacion .info { color: var(--texto-secundario); font-size: .85rem; margin-left: .6rem; }
+        .panel-lote { margin-top: 2.5rem; background: var(--fondo-tarjeta); border: 1px dashed var(--dorado-mafia); border-radius: 6px; padding: 1.25rem 1.5rem; }
+        .panel-lote h2 { font-family: var(--fuente-clasica); font-size: 1.15rem; color: var(--dorado-mafia); margin: 0 0 .4rem; }
+        .panel-lote p { color: var(--texto-secundario); margin: 0 0 1rem; font-size: .9rem; }
+        .panel-lote form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+        .panel-lote .campo { min-width: 200px; }
+    </style>
 </head>
 <body>
 
@@ -23,32 +41,40 @@
 <main class="contenedor">
     <h1 class="titulo-seccion" th:text="${sectorSeleccionado} ?: 'Todos los Negocios Tapadera'">Todos los Negocios</h1>
 
-    <p class="aviso alerta-fbi" th:if="${fbiTipoBusca != null}"
-       th:text="'Alerta FBI: Investigación sobre sector \'' + ${fbiTipoBusca} + '\' (Riesgo +' + ${incrementoRiesgo} + ')'">
-        Alerta FBI activa
-    </p>
+    <p class="contador" th:text="${negocios.totalElements} + ' negocios bajo control'">13 negocios bajo control</p>
 
-    <p class="contador" th:text="${#lists.size(negocios)} + ' negocios bajo control'">13 negocios bajo control</p>
-    <div class="filtros" style="margin-bottom: 1rem;">
-        <span style="color: var(--texto-secundario); align-self: center; font-size: .85rem;">Ordenar por:</span>
-        <a th:href="@{/negocios(sector=${sectorSeleccionado}, sort='id,asc', size=${pagina.size})}"
-           th:classappend="${sortActual == 'id,asc'} ? 'activo'">ID (Asc)</a>
-        <a th:href="@{/negocios(sector=${sectorSeleccionado}, sort='nombre,asc', size=${pagina.size})}"
-           th:classappend="${sortActual == 'nombre,asc'} ? 'activo'">Nombre (A-Z)</a>
-        <a th:href="@{/negocios(sector=${sectorSeleccionado}, sort='lvlRiesgoFBI,desc', size=${pagina.size})}"
-           th:classappend="${sortActual == 'lvlRiesgoFBI,desc'} ? 'activo'">Mayor Riesgo FBI</a>
-        <a th:href="@{/negocios(sector=${sectorSeleccionado}, sort='dineroBlanqueado,desc', size=${pagina.size})}"
-           th:classappend="${sortActual == 'dineroBlanqueado,desc'} ? 'activo'">Mayor Blanqueo</a>
+    <p class="aviso exito" th:if="${mensaje}" th:text="${mensaje}">¡Operación completada!</p>
+    <p class="aviso error" th:if="${error}" th:text="${error}">Operación cancelada</p>
+
+    <div class="barra-herramientas">
+        <a class="boton" th:href="@{/negocios/nuevo}">+ Registrar Nuevo Negocio</a>
+
+        <div class="orden">
+            <span>Ordenar:</span>
+            <a th:href="@{/negocios(sector=${sectorSeleccionado}, page=0, size=${negocios.size}, sort='id,asc')}"
+               th:classappend="${orden == 'id,asc'} ? 'activo'">ID</a>
+            <a th:href="@{/negocios(sector=${sectorSeleccionado}, page=0, size=${negocios.size}, sort='nombre,asc')}"
+               th:classappend="${orden == 'nombre,asc'} ? 'activo'">Nombre</a>
+            <a th:href="@{/negocios(sector=${sectorSeleccionado}, page=0, size=${negocios.size}, sort='lvlRiesgoFBI,desc')}"
+               th:classappend="${orden == 'lvlRiesgoFBI,desc'} ? 'activo'">Riesgo FBI ↓</a>
+            <a th:href="@{/negocios(sector=${sectorSeleccionado}, page=0, size=${negocios.size}, sort='dineroBlanqueado,desc')}"
+               th:classappend="${orden == 'dineroBlanqueado,desc'} ? 'activo'">Blanqueo ↓</a>
+        </div>
+
+        <div class="orden">
+            <span>Mostrar:</span>
+            <a th:each="tam : ${ {6, 12, 24} }"
+               th:href="@{/negocios(sector=${sectorSeleccionado}, page=0, size=${tam}, sort=${orden})}"
+               th:classappend="${negocios.size == tam} ? 'activo'"
+               th:text="${tam}">6</a>
+        </div>
     </div>
-    <p class="aviso exito" th:if="${mensaje}" th:text="${mensaje}">¡Negocio registrado correctamente!</p>
 
-    <p><a class="boton" th:href="@{/negocios/nuevo}">+ Registrar Nuevo Negocio</a></p>
-
-    <p class="vacio" th:if="${#lists.isEmpty(negocios)}">No hay negocios registrados para esta categoría.</p>
+    <p class="vacio" th:if="${#lists.isEmpty(negocios.content)}">No hay negocios registrados para esta categoría.</p>
 
     <section class="rejilla">
         <article class="tarjeta"
-                 th:each="negocio : ${negocios}"
+                 th:each="negocio : ${negocios.content}"
                  th:classappend="${negocio.lvlRiesgoFBI >= 7} ? 'alto-riesgo' : (!${negocio.activo} ? 'inactivo' : '')">
 
             <span class="insignia-riesgo" th:if="${negocio.lvlRiesgoFBI >= 7}"
@@ -69,40 +95,58 @@
 
             <div class="finanzas">
                 <p><strong>Ingresos Legales:</strong>
-                    <span th:text="${#numbers.formatDecimal(negocio.ingresosLegales, 1, 'POINT', 2, 'COMMA')} + ' €'">10.000,00 €</span>
+                    <span th:text="${#numbers.formatDecimal(negocio.ingresosLegales, 1, 'POINT', 2, 'COMMA')} + ' ' + ${moneda}">10.000,00 €</span>
                 </p>
                 <p><strong>Dinero Blanqueado:</strong>
-                    <span th:text="${#numbers.formatDecimal(negocio.dineroBlanqueado, 1, 'POINT', 2, 'COMMA')} + ' €'">40.000,00 €</span>
+                    <span th:text="${#numbers.formatDecimal(negocio.dineroBlanqueado, 1, 'POINT', 2, 'COMMA')} + ' ' + ${moneda}">40.000,00 €</span>
                 </p>
                 <p class="total">
                     <strong>Total Real:</strong>
-                    <strong th:text="${#numbers.formatDecimal(negocio.ingresoTotalReal, 1, 'POINT', 2, 'COMMA')} + ' €'">50.000,00 €</strong>
+                    <strong th:text="${#numbers.formatDecimal(negocio.ingresoTotalReal, 1, 'POINT', 2, 'COMMA')} + ' ' + ${moneda}">50.000,00 €</strong>
                 </p>
-                <p class="porcentaje">
+                <p>
                     <strong>Tasa Blanqueo:</strong>
                     <span th:text="${#numbers.formatDecimal(negocio.porcentajeBlanqueo, 1, 'POINT', 1, 'COMMA')} + ' %'">80,0 %</span>
                 </p>
             </div>
         </article>
     </section>
-    <nav class="acciones" th:if="${pagina.totalPages > 1}" style="margin-top: 1.5rem; justify-content: center; align-items: center;">
-        <a class="boton boton-secundario"
-           th:if="${pagina.hasPrevious()}"
-           th:href="@{/negocios(sector=${sectorSeleccionado}, page=${pagina.number - 1}, size=${pagina.size}, sort=${sortActual})}">
-            &laquo; Anterior
-        </a>
 
-        <span style="color: var(--texto-secundario); font-size: .9rem;"
-              th:text="'Página ' + (${pagina.number + 1}) + ' de ' + ${pagina.totalPages} + ' (' + ${pagina.totalElements} + ' negocios)'">
-        Página 1 de 3
-    </span>
+    <nav class="paginacion" th:with="pagina=${negocios.number}, total=${negocios.totalPages}">
+        <a th:if="${negocios.hasPrevious()}"
+           th:href="@{/negocios(sector=${sectorSeleccionado}, size=${negocios.size}, sort=${orden}, page=${pagina - 1})}">‹ Anterior</a>
 
-        <a class="boton boton-secundario"
-           th:if="${pagina.hasNext()}"
-           th:href="@{/negocios(sector=${sectorSeleccionado}, page=${pagina.number + 1}, size=${pagina.size}, sort=${sortActual})}">
-            Siguiente &raquo;
-        </a>
+        <th:block th:if="${total > 1}" th:each="i : ${#numbers.sequence(0, total - 1)}">
+            <span class="actual" th:if="${i == pagina}" th:text="${i + 1}">1</span>
+            <a th:unless="${i == pagina}"
+               th:href="@{/negocios(sector=${sectorSeleccionado}, size=${negocios.size}, sort=${orden}, page=${i})}"
+               th:text="${i + 1}">2</a>
+        </th:block>
+
+        <a th:if="${negocios.hasNext()}"
+           th:href="@{/negocios(sector=${sectorSeleccionado}, size=${negocios.size}, sort=${orden}, page=${pagina + 1})}">Siguiente ›</a>
+
+        <span class="info" th:text="|Página ${pagina + 1} de ${total > 0 ? total : 1}|">Página 1 de 3</span>
     </nav>
+
+    <section class="panel-lote">
+        <h2>Operación de blanqueo en bloque por sector (@Transactional)</h2>
+        <p>Distribuye una partida de efectivo entre todos los negocios de un sector. Regla de seguridad: ningún negocio puede estar clausurado ni superar el 90% de tasa de blanqueo. Si uno solo la incumple, no se modifica ninguno.</p>
+        <form id="form-lote" th:action="@{/negocios/operacion-sector}" method="post">
+            <div class="campo">
+                <label for="sectorId">Sector objetivo</label>
+                <select id="sectorId" name="sectorId">
+                    <option th:each="s : ${sectores}" th:value="${s.id}"
+                            th:text="${s.codigo + ' · ' + s.nombre}">RESTAURANTE</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="cantidad">Cantidad por negocio (€)</label>
+                <input id="cantidad" name="cantidad" type="number" min="100" step="100" value="5000" required>
+            </div>
+            <button class="boton" type="submit">Ejecutar operación</button>
+        </form>
+    </section>
 </main>
 
 </body>

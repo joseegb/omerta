@@ -3,53 +3,67 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OMERTÀ · Menú Principal</title>
+    <title>OMERTÀ · Panel de Control</title>
     <link rel="stylesheet" href="/omerta.css">
 </head>
 <body>
 
 <header class="cabecera">
     <div class="logo">OMERTÀ App</div>
-    <span class="chip chip-tipo">Panel de Control & REST API</span>
+    <span class="chip chip-tipo">Spring Data JPA · H2 · REST API</span>
 </header>
 
 <main class="contenedor">
 
-    <h1 class="titulo-seccion">Menú Principal</h1>
-    <p class="contador">Selecciona la vista a la que deseas acceder:</p>
+    <h1 class="titulo-seccion">Panel de Control de la Organización</h1>
+    <p class="contador">Selecciona el módulo al que deseas acceder:</p>
 
     <section class="rejilla">
 
-        <!-- Opción 1: Vista Web Thymeleaf -->
+        <!-- 1. Gestión Web Thymeleaf -->
         <article class="tarjeta">
-            <h2>1. Interfaz Web (Thymeleaf)</h2>
+            <h2>1. Red de Negocios (Web)</h2>
             <p class="meta">
-                <span class="chip chip-estado activo">HTML + CSS</span>
+                <span class="chip chip-estado activo">Thymeleaf + JPA</span>
             </p>
-            <p>Gestión visual de los negocios tapadera y formulario de alta.</p>
+            <p>Control visual de negocios tapadera, paginación, operaciones en bloque por sector e historial de inspecciones del FBI.</p>
             <div class="acciones" style="justify-content: flex-start; margin-top: 1rem; gap: .5rem; flex-wrap: wrap;">
                 <a class="boton" href="/negocios">Ver Negocios (/negocios)</a>
                 <a class="boton boton-secundario" href="/negocios/nuevo">+ Registrar Negocio</a>
             </div>
         </article>
 
-        <!-- Opción 2: API REST (JSON) -->
+        <!-- 2. API REST (JSON) -->
         <article class="tarjeta">
-            <h2>2. API REST (JSON)</h2>
+            <h2>2. Archivos y API REST (JSON)</h2>
             <p class="meta">
-                <span class="chip chip-tipo">JSON</span>
+                <span class="chip chip-tipo">REST API</span>
             </p>
-            <p>Consultas directas en formato JSON:</p>
+            <p>Consultas directas sobre la base de datos en formato JSON:</p>
 
             <ul style="padding-left: 1.2rem; font-size: .88rem; color: var(--texto-secundario); margin: .5rem 0 1rem;">
-                <li><a href="/api/negocios" target="_blank"><code>GET /api/negocios</code></a> (Todos)</li>
-                <li><a href="/api/negocios/1" target="_blank"><code>GET /api/negocios/1</code></a> (Detalle ID 1)</li>
-                <li><a href="/api/negocios/tipo/RESTAURANTE" target="_blank"><code>GET /api/negocios/tipo/RESTAURANTE</code></a></li>
-                <li><a href="/api/negocios/riesgo?min=7" target="_blank"><code>GET /api/negocios/riesgo?min=7</code></a></li>
+                <li><a href="/api/negocios" target="_blank"><code>GET /api/negocios</code></a> (Paginado)</li>
+                <li><a href="/api/sectores" target="_blank"><code>GET /api/sectores</code></a> (Sectores operativos)</li>
+                <li><a href="/api/negocios/buscar?q=mazas" target="_blank"><code>GET /api/negocios/buscar?q=mazas</code></a></li>
+                <li><a href="/api/negocios/volumen-alto?minTotal=300000" target="_blank"><code>GET /api/negocios/volumen-alto</code></a></li>
+                <li><a href="/api/negocios/resumen" target="_blank"><code>GET /api/negocios/resumen</code></a> (Proyección)</li>
+                <li><a href="/negocios/13"><code>GET /negocios/13</code></a> (Ficha con Inspecciones FBI)</li>
             </ul>
 
             <div class="acciones" style="justify-content: flex-start;">
                 <a class="boton" href="/api/negocios" target="_blank">Consultar API JSON</a>
+            </div>
+        </article>
+
+        <!-- 3. Consola Base de Datos H2 -->
+        <article class="tarjeta">
+            <h2>3. Base de Datos H2</h2>
+            <p class="meta">
+                <span class="chip chip-tipo">JDBC / SQL</span>
+            </p>
+            <p>Acceso directo al motor relacional embebido (<code>jdbc:h2:file:./data/omerta</code>, usuario <code>sa</code>) para auditar tablas y relaciones.</p>
+            <div class="acciones" style="justify-content: flex-start; margin-top: 1rem;">
+                <a class="boton boton-secundario" href="/h2-console" target="_blank">Abrir Consola H2</a>
             </div>
         </article>
 

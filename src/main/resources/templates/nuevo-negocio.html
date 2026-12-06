@@ -31,8 +31,8 @@
 
         <div class="fila">
             <div class="campo">
-                <label for="sectorId">Sector Operativo</label>
-                <select id="sectorId" name="sectorId" required>
+                <label for="sector">Sector Operativo</label>
+                <select th:field="*{sector.id}" required>
                     <option th:each="s : ${sectores}"
                             th:value="${s.id}"
                             th:text="${s.codigo + ' - ' + s.nombre}">LAVANDERIA</option>

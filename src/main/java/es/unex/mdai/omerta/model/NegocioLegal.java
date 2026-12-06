@@ -1,7 +1,9 @@
 package es.unex.mdai.omerta.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "negocios_legales")
@@ -13,6 +15,10 @@ public class NegocioLegal {
 
     @Column(nullable = false, length = 80)
     private String nombre;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "sector_id")
+    private Sector sector;
 
     @Column(nullable = false, length = 50)
     private String encargado;
@@ -36,18 +42,20 @@ public class NegocioLegal {
     @Column(nullable = false)
     private boolean activo;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "sector_id", nullable = false)
-    private Sector sector;
+    @OneToMany(mappedBy = "negocio", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("fecha DESC")
+    @JsonIgnore
+    private List<InspeccionFBI> inspecciones = new ArrayList<>();
 
     public NegocioLegal() {
         this.activo = true;
         this.estadoOperativo = EstadoNegocio.OPERATIVO;
     }
 
-    public NegocioLegal(String nombre, Sector sector, String encargado,
+    public NegocioLegal(Long id, String nombre, Sector sector, String encargado,
                         double ingresosLegales, double dineroBlanqueado,
                         int lvlRiesgoFBI, Integer inspeccionesSuperadas, boolean activo) {
+        this.id = id;
         this.nombre = nombre;
         this.sector = sector;
         this.encargado = encargado;
@@ -61,14 +69,23 @@ public class NegocioLegal {
                 : EstadoNegocio.CLAUSURADO;
     }
 
-    // Valores calculados (no generan columna en BD)
     public double getIngresoTotalReal() {
-        return this.ingresosLegales + this.dineroBlanqueado;
+        return Math.round((this.ingresosLegales + this.dineroBlanqueado) * 100.0) / 100.0;
     }
 
     public double getPorcentajeBlanqueo() {
         double total = getIngresoTotalReal();
-        return total == 0 ? 0.0 : (this.dineroBlanqueado / total) * 100.0;
+        return total == 0 ? 0.0 : Math.round((this.dineroBlanqueado / total) * 1000.0) / 10.0;
+    }
+
+    public void addInspeccion(InspeccionFBI inspeccion) {
+        inspecciones.add(inspeccion);
+        inspeccion.setNegocio(this);
+    }
+
+    public void removeInspeccion(InspeccionFBI inspeccion) {
+        inspecciones.remove(inspeccion);
+        inspeccion.setNegocio(null);
     }
 
     public Long getId() { return id; }
@@ -76,6 +93,9 @@ public class NegocioLegal {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public Sector getSector() { return sector; }
+    public void setSector(Sector sector) { this.sector = sector; }
 
     public String getEncargado() { return encargado; }
     public void setEncargado(String encargado) { this.encargado = encargado; }
@@ -103,18 +123,5 @@ public class NegocioLegal {
         }
     }
 
-    public Sector getSector() { return sector; }
-    public void setSector(Sector sector) { this.sector = sector; }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof NegocioLegal that)) return false;
-        return id != null && Objects.equals(id, that.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return getClass().hashCode();
-    }
+    public List<InspeccionFBI> getInspecciones() { return inspecciones; }
 }
