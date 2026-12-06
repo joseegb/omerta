@@ -24,11 +24,11 @@
     <h1 class="titulo-seccion" th:text="${sectorSeleccionado} ?: 'Todos los Negocios Tapadera'">Todos los Negocios</h1>
 
     <p class="aviso alerta-fbi" th:if="${fbiTipoBusca != null}"
-       th:text="'Alerta FBI: Investigación sobre tipo \'' + ${fbiTipoBusca} + '\' (Riesgo +' + ${incrementoRiesgo} + ')'">
+       th:text="'Alerta FBI: Investigación sobre sector \'' + ${fbiTipoBusca} + '\' (Riesgo +' + ${incrementoRiesgo} + ')'">
         Alerta FBI activa
     </p>
 
-    <p class="contador" th:text="${#lists.size(negocios)} + ' negocios bajo control'">12 negocios bajo control</p>
+    <p class="contador" th:text="${#lists.size(negocios)} + ' negocios bajo control'">13 negocios bajo control</p>
     <p class="aviso exito" th:if="${mensaje}" th:text="${mensaje}">¡Negocio registrado correctamente!</p>
 
     <p><a class="boton" th:href="@{/negocios/nuevo}">+ Registrar Nuevo Negocio</a></p>
@@ -43,13 +43,16 @@
             <span class="insignia-riesgo" th:if="${negocio.lvlRiesgoFBI >= 7}"
                   th:text="'FBI Nivel ' + ${negocio.lvlRiesgoFBI}">FBI Nivel 8</span>
 
-            <h2 th:text="${negocio.nombre}">Nombre del Negocio</h2>
+            <h2>
+                <a th:href="@{/negocios/{id}(id=${negocio.id})}"
+                   th:text="${negocio.nombre}">Nombre del Negocio</a>
+            </h2>
 
             <p class="meta">
                 <span class="chip chip-tipo" th:text="${negocio.sector.codigo}">LAVANDERIA</span>
                 <span class="chip" th:text="'Encargado: ' + ${negocio.encargado}">Encargado: Tony S.</span>
                 <span class="chip chip-estado"
-                      th:text="${negocio.activo} ? 'OPERATIVO' : 'CLAUSURADO'"
+                      th:text="${negocio.estadoOperativo}"
                       th:classappend="${negocio.activo} ? 'activo' : 'clausurado'">OPERATIVO</span>
             </p>
 

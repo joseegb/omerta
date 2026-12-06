@@ -53,4 +53,6 @@ public interface NegocioLegalRepository extends JpaRepository<NegocioLegal, Long
            ORDER BY n.lvlRiesgoFBI DESC
            """)
     List<NegocioResumen> obtenerResumenActivos();
+    @EntityGraph(attributePaths = "sector")
+    List<NegocioLegal> findBySectorId(Long sectorId);
 }

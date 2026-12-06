@@ -3,9 +3,11 @@ package es.unex.mdai.omerta.controller;
 import es.unex.mdai.omerta.model.NegocioLegal;
 import es.unex.mdai.omerta.service.NegocioLegalService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -79,5 +81,15 @@ public class NegocioLegalController {
                 "¡Negocio '" + guardado.getNombre() + "' registrado correctamente (ID: " + guardado.getId() + ")!");
 
         return "redirect:/negocios";
+    }
+    @GetMapping("/{id}")
+    public String detalle(@PathVariable Long id, Model model) {
+        NegocioLegal negocio = negocioService.obtenerPorId(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Negocio no encontrado con ID: " + id));
+
+        model.addAttribute("nombreOrganizacion", nombreOrganizacion);
+        model.addAttribute("negocio", negocio);
+        return "detalle-negocio";
     }
 }

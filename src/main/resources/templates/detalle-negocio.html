@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${nombreOrganizacion} + ' · ' + ${negocio.nombre}">OMERTÀ · Detalle</title>
+    <link rel="stylesheet" th:href="@{/omerta.css}" href="/omerta.css">
+</head>
+<body>
+
+<header class="cabecera">
+    <a class="logo" th:href="@{/}" th:text="${nombreOrganizacion}">OMERTÀ App</a>
+    <nav class="filtros">
+        <a th:href="@{/negocios}">Volver al Listado</a>
+    </nav>
+</header>
+
+<main class="contenedor">
+    <h1 class="titulo-seccion" th:text="${negocio.nombre}">Nombre del Negocio</h1>
+
+    <article class="tarjeta" th:classappend="${negocio.lvlRiesgoFBI >= 7} ? 'alto-riesgo' : (!${negocio.activo} ? 'inactivo' : '')">
+        <span class="insignia-riesgo" th:if="${negocio.lvlRiesgoFBI >= 7}"
+              th:text="'FBI Nivel ' + ${negocio.lvlRiesgoFBI}">FBI Nivel 8</span>
+
+        <p class="meta">
+            <span class="chip chip-tipo" th:text="${negocio.sector.codigo + ' · ' + negocio.sector.nombre}">SECTOR</span>
+            <span class="chip" th:text="'Encargado: ' + ${negocio.encargado}">Encargado</span>
+            <span class="chip chip-estado"
+                  th:text="${negocio.estadoOperativo}"
+                  th:classappend="${negocio.activo} ? 'activo' : 'clausurado'">OPERATIVO</span>
+        </p>
+
+        <p style="color: var(--texto-secundario); font-size: .9rem;"
+           th:text="'Descripción del sector: ' + ${negocio.sector.descripcion} + ' (Riesgo base sector: ' + ${negocio.sector.riesgoBaseFBI} + ')'">
+            Descripción del sector
+        </p>
+
+        <div class="finanzas">
+            <p><strong>Ingresos Legales:</strong>
+                <span th:text="${#numbers.formatDecimal(negocio.ingresosLegales, 1, 'POINT', 2, 'COMMA')} + ' €'">10.000,00 €</span>
+            </p>
+            <p><strong>Dinero Blanqueado:</strong>
+                <span th:text="${#numbers.formatDecimal(negocio.dineroBlanqueado, 1, 'POINT', 2, 'COMMA')} + ' €'">40.000,00 €</span>
+            </p>
+            <p class="total"><strong>Total Real:</strong>
+                <strong th:text="${#numbers.formatDecimal(negocio.ingresoTotalReal, 1, 'POINT', 2, 'COMMA')} + ' €'">50.000,00 €</strong>
+            </p>
+            <p><strong>Tasa Blanqueo:</strong>
+                <span th:text="${#numbers.formatDecimal(negocio.porcentajeBlanqueo, 1, 'POINT', 1, 'COMMA')} + ' %'">80,0 %</span>
+            </p>
+            <p><strong>Nivel Riesgo FBI:</strong>
+                <span th:text="${negocio.lvlRiesgoFBI} + ' / 10'">5 / 10</span>
+            </p>
+            <p><strong>Inspecciones Superadas:</strong>
+                <span th:text="${negocio.inspeccionesSuperadas != null} ? ${negocio.inspeccionesSuperadas} : 'Sin registros'">Sin registros</span>
+            </p>
+        </div>
+
+        <div class="acciones" style="margin-top: 1.2rem;">
+            <a class="boton boton-secundario" th:href="@{/negocios(sector=${negocio.sector.codigo})}"
+               th:text="'Ver todos en ' + ${negocio.sector.codigo}">Filtrar sector</a>
+            <a class="boton" th:href="@{/negocios}">Volver al listado</a>
+        </div>
+    </article>
+</main>
+
+</body>
+</html>

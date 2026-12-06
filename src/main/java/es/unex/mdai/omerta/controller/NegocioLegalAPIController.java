@@ -1,6 +1,6 @@
 package es.unex.mdai.omerta.controller;
 
-import es.unex.mdai.omerta.model.NegocioLegal;
+import es.unex.mdai.omerta.dto.NegocioDTO;
 import es.unex.mdai.omerta.repository.NegocioResumen;
 import es.unex.mdai.omerta.service.NegocioLegalService;
 import org.springframework.http.HttpStatus;
@@ -20,43 +20,54 @@ public class NegocioLegalAPIController {
     }
 
     @GetMapping
-    public List<NegocioLegal> listar(@RequestParam(required = false) String sector) {
-        if (sector != null && !sector.isBlank()) {
-            return negocioService.buscarPorSector(sector);
-        }
-        return negocioService.obtenerTodos();
+    public List<NegocioDTO> listar(@RequestParam(required = false) String sector) {
+        var lista = (sector != null && !sector.isBlank())
+                ? negocioService.buscarPorSector(sector)
+                : negocioService.obtenerTodos();
+        return lista.stream().map(NegocioDTO::fromEntity).toList();
     }
 
     @GetMapping("/{id}")
-    public NegocioLegal obtenerPorId(@PathVariable Long id) {
+    public NegocioDTO obtenerPorId(@PathVariable Long id) {
         return negocioService.obtenerPorId(id)
+                .map(NegocioDTO::fromEntity)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Negocio no encontrado con ID: " + id));
     }
 
     @GetMapping("/sector/{codigo}")
-    public List<NegocioLegal> buscarPorSectorEnRuta(@PathVariable String codigo) {
-        return negocioService.buscarPorSector(codigo);
+    public List<NegocioDTO> buscarPorSectorEnRuta(@PathVariable String codigo) {
+        return negocioService.buscarPorSector(codigo).stream()
+                .map(NegocioDTO::fromEntity)
+                .toList();
     }
 
     @GetMapping("/riesgo")
-    public List<NegocioLegal> buscarPorRiesgoMinimo(@RequestParam(defaultValue = "5") int min) {
-        return negocioService.buscarPorRiesgoMinimo(min);
+    public List<NegocioDTO> buscarPorRiesgoMinimo(@RequestParam(defaultValue = "5") int min) {
+        return negocioService.buscarPorRiesgoMinimo(min).stream()
+                .map(NegocioDTO::fromEntity)
+                .toList();
     }
 
     @GetMapping("/rango-riesgo")
-    public List<NegocioLegal> buscarPorRangoRiesgo(@RequestParam int min, @RequestParam int max) {
-        return negocioService.buscarPorRangoRiesgo(min, max);
+    public List<NegocioDTO> buscarPorRangoRiesgo(@RequestParam int min, @RequestParam int max) {
+        return negocioService.buscarPorRangoRiesgo(min, max).stream()
+                .map(NegocioDTO::fromEntity)
+                .toList();
     }
 
     @GetMapping("/buscar")
-    public List<NegocioLegal> buscarPorNombre(@RequestParam String q) {
-        return negocioService.buscarPorNombre(q);
+    public List<NegocioDTO> buscarPorNombre(@RequestParam String q) {
+        return negocioService.buscarPorNombre(q).stream()
+                .map(NegocioDTO::fromEntity)
+                .toList();
     }
 
     @GetMapping("/volumen-alto")
-    public List<NegocioLegal> buscarPorVolumenTotal(@RequestParam(defaultValue = "100000") double minTotal) {
-        return negocioService.buscarActivosConVolumenMinimo(minTotal);
+    public List<NegocioDTO> buscarPorVolumenTotal(@RequestParam(defaultValue = "100000") double minTotal) {
+        return negocioService.buscarActivosConVolumenMinimo(minTotal).stream()
+                .map(NegocioDTO::fromEntity)
+                .toList();
     }
 
     @GetMapping("/resumen")

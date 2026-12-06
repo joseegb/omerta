@@ -101,4 +101,10 @@ public class NegocioLegalService {
     public List<NegocioResumen> obtenerResumenActivos() {
         return negocioRepository.obtenerResumenActivos();
     }
+    public Optional<List<NegocioLegal>> buscarPorSectorId(Long sectorId) {
+        if (!sectorRepository.existsById(sectorId)) {
+            return Optional.empty();
+        }
+        return Optional.of(negocioRepository.findBySectorId(sectorId));
+    }
 }
